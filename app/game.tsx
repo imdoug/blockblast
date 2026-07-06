@@ -258,6 +258,10 @@ const goS = StyleSheet.create({
   },
 });
 
+// ─── Interstitial pacing — show at most every 3 game-overs, 2-min gap ────────
+let gameoversSinceAd = 0;
+let lastGameAd       = 0;
+
 // ─── Classic Game Screen ──────────────────────────────────────────────────────
 
 export default function GameScreen() {
@@ -267,6 +271,19 @@ export default function GameScreen() {
   const soundRef = useRef(sound); soundRef.current = sound;
   const { showInterstitial } = useInterstitialAd();
   const { showRewarded } = useRewardedAd();
+
+  function maybeShowInterstitial(onComplete: () => void) {
+    gameoversSinceAd++;
+    const now = Date.now();
+    const shouldShow = gameoversSinceAd >= 3 && (now - lastGameAd) >= 2 * 60 * 1000;
+    if (shouldShow) {
+      gameoversSinceAd = 0;
+      lastGameAd = now;
+      showInterstitial(onComplete);
+    } else {
+      onComplete();
+    }
+  }
 
   const [grid, setGrid] = useState<Grid>(() => createGrid());
   const [tray, setTray] = useState<Tray>(() => drawWeightedTray([], createGrid()) as Tray);
@@ -441,9 +458,7 @@ export default function GameScreen() {
     setRecentIndices(newRecent);
     setGhost(null); setGhostValid(false);
     if (isOver) {
-      setTimeout(() => {
-        showInterstitial(() => setGameOver(true));
-      }, 600);
+      setTimeout(() => setGameOver(true), 600);
     }
   }, []);
 
@@ -690,8 +705,8 @@ export default function GameScreen() {
           piecesPlaced={piecesPlaced}
           linesCleared={linesTotal}
           bestCombo={bestCombo}
-          onReplay={restart}
-          onHome={() => router.back()}
+          onReplay={() => maybeShowInterstitial(restart)}
+          onHome={() => maybeShowInterstitial(() => router.back())}
           onWatchAd={handleWatchAd}
         />
       )}

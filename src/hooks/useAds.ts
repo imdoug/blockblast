@@ -83,6 +83,7 @@ export function useInterstitialAd() {
   // Show the ad. If not ready, calls onComplete immediately so gameplay continues.
   function showInterstitial(onComplete?: () => void) {
     if (!adRef.current || !isLoaded.current) {
+      loadAd(); // silent preload so the next call has an ad ready
       onComplete?.();
       return;
     }
@@ -164,6 +165,7 @@ export function useRewardedAd() {
   function showRewarded(onRewarded: () => void, onClosed?: () => void) {
     // If ad not ready — grant reward anyway and preload silently
     if (!adRef.current || !isLoaded.current) {
+      loadAd(); // silent preload so the next call has an ad ready
       onRewarded();
       return;
     }

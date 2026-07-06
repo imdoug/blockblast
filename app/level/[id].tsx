@@ -31,8 +31,12 @@ try {
   BannerAdSize = admob.BannerAdSize;
 } catch {}
 import { useSound } from "../../src/hooks/useSound";
-import { useRewardedAd } from "../../src/hooks/useAds";
+import { useRewardedAd, useInterstitialAd } from "../../src/hooks/useAds";
 import { AD_UNIT_IDS } from "../../src/constants/config";
+
+// ─── Interstitial pacing — show at most every 3 wins, 2-min gap ───────────────
+let winsSinceAd = 0;
+let lastAdAt    = 0;
 
 // ─── Sizing ───────────────────────────────────────────────────────────────────
 
@@ -511,7 +515,8 @@ export default function LevelScreen() {
   const sound      = useSound();
   const hapticsRef = useRef(haptics); hapticsRef.current = haptics;
   const soundRef   = useRef(sound);   soundRef.current   = sound;
-  const { showRewarded } = useRewardedAd();
+  const { showRewarded }    = useRewardedAd();
+  const { showInterstitial } = useInterstitialAd();
 
   // ── Obstacle tooltip ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -1101,7 +1106,18 @@ export default function LevelScreen() {
           score={score}
           level={level}
           onReplay={restart}
-          onNext={() => router.replace(`/level/${levelId + 1}`)}
+          onNext={() => {
+            winsSinceAd++;
+            const now = Date.now();
+            const shouldShow = winsSinceAd >= 3 && (now - lastAdAt) >= 2 * 60 * 1000;
+            if (shouldShow) {
+              winsSinceAd = 0;
+              lastAdAt = now;
+              showInterstitial(() => router.replace(`/level/${levelId + 1}`));
+            } else {
+              router.replace(`/level/${levelId + 1}`);
+            }
+          }}
           onHome={() => router.back()}
           onWatchAd={() => {
             // Show real rewarded ad — reward granted even if ad unavailable
@@ -1115,12 +1131,12 @@ export default function LevelScreen() {
           }}
         />
       )}
-      {/* Banner ad — absolute bottom, always visible */}
+      {/* Banner ad — in-flow below content */}
       {BannerAd && BannerAdSize && (
-        <View style={styles.bannerWrapper}>
+        <View style={styles.bannerContainer}>
           <BannerAd
             unitId={AD_UNIT_IDS.banner}
-            size={BannerAdSize.BANNER}
+            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
             requestOptions={{ requestNonPersonalizedAdsOnly: false }}
           />
         </View>
@@ -1173,10 +1189,8 @@ const styles = StyleSheet.create({
   },
   obstaclePopText: { ...TEXT.badge, color: COLORS.accent, fontSize: 14, textAlign: "center" },
   gridWrapper:  { position: "relative" as any },
-  bannerWrapper: {
-    position: "absolute" as any,
-    bottom: 0, left: 0, right: 0,
-    alignItems: "center", zIndex: 10,
+  bannerContainer: {
+    width: "100%", alignItems: "center", marginTop: 8,
   },
   gridGlow: {
     position: "absolute" as any,

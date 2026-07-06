@@ -33,9 +33,10 @@ export function useSubscription() {
         (p) => p.identifier === packageId
       );
       if (!pkg) return false;
-      await Purchases.purchasePackage(pkg);
-      setIsSubscribed(true);
-      return true;
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      const active = customerInfo.entitlements.active["pro"] !== undefined;
+      setIsSubscribed(active);
+      return active;
     } catch (e) {
       // User cancelled or purchase failed — not an error worth crashing over
       return false;
