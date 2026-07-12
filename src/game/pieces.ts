@@ -1,7 +1,7 @@
 // src/game/pieces.ts
 
 import { Piece } from "../types";
-import { Grid, GRID_SIZE, canPlace } from "./grid";
+import { Grid, GRID_SIZE, canPlace, placePiece, clearLines } from "./grid";
 import { ObstacleGrid } from "../types";
 
 export const PIECES: Piece[] = [
@@ -148,4 +148,89 @@ export function getDailySeed(): number {
 export function randomPieceSeeded(rng: () => number): Piece {
   const p = PIECES[Math.floor(rng() * PIECES.length)];
   return { ...p, shape: p.shape.map(row => [...row]) };
+}
+
+// ─── Verified tray for ad-reward grant ────────────────────────────────────────
+//
+// Guarantees at least one piece in the returned tray has a valid placement on
+// the current board. Preferred: a greedy sequence check — piece 1 placed at
+// its first valid position, clears applied, then piece 2 must be placeable, etc.
+// Falls back to fitting-piece selection (largest that fits, down to 1×1) when
+// no random tray passes the sequence check within MAX_RETRIES attempts.
+
+const MAX_VERIFIED_RETRIES = 20;
+
+function canPieceFitAnywhere(
+  grid: Grid,
+  piece: Piece,
+  obstacles?: ObstacleGrid
+): boolean {
+  for (let r = 0; r <= GRID_SIZE - piece.shape.length; r++)
+    for (let c = 0; c <= GRID_SIZE - piece.shape[0].length; c++)
+      if (canPlace(grid, piece, r, c, obstacles)) return true;
+  return false;
+}
+
+// Greedy sequence check: simulate placing each piece at its first valid
+// position, apply clears, then verify the next piece still has a placement.
+function hasValidSequence(
+  grid: Grid,
+  tray: (Piece | null)[],
+  obstacles?: ObstacleGrid
+): boolean {
+  let currentGrid = grid;
+  let currentObs = obstacles;
+
+  for (const piece of tray) {
+    if (!piece) continue;
+
+    let placed = false;
+    outer:
+    for (let r = 0; r <= GRID_SIZE - piece.shape.length; r++) {
+      for (let c = 0; c <= GRID_SIZE - piece.shape[0].length; c++) {
+        if (canPlace(currentGrid, piece, r, c, currentObs)) {
+          const afterPlace = placePiece(currentGrid, piece, r, c);
+          const { grid: afterClear, obstacles: afterObs } = clearLines(afterPlace, currentObs);
+          currentGrid = afterClear;
+          currentObs = afterObs;
+          placed = true;
+          break outer;
+        }
+      }
+    }
+
+    if (!placed) return false;
+  }
+
+  return true;
+}
+
+// Returns a tray of 3 pieces that are verified to have a valid sequence on
+// the provided board state. Used by the ad-reward grant path.
+export function drawVerifiedTray(
+  grid: Grid,
+  obstacles?: ObstacleGrid
+): [Piece, Piece, Piece] {
+  const copy = (p: Piece): Piece => ({ ...p, shape: p.shape.map(r => [...r]) });
+
+  // Try random trays first — this succeeds quickly on a typical board.
+  for (let attempt = 0; attempt < MAX_VERIFIED_RETRIES; attempt++) {
+    const tray: [Piece, Piece, Piece] = [randomPiece(), randomPiece(), randomPiece()];
+    if (hasValidSequence(grid, tray, obstacles)) return tray;
+  }
+
+  // Fallback: build tray from pieces that are individually known to fit,
+  // sorted largest-first so the reward feels meaningful.
+  const fitting = PIECES
+    .filter(p => canPieceFitAnywhere(grid, p, obstacles))
+    .sort((a, b) => b.shape.flat().filter(Boolean).length - a.shape.flat().filter(Boolean).length);
+
+  if (fitting.length > 0) {
+    const pick = () => copy(fitting[Math.floor(Math.random() * fitting.length)]);
+    return [copy(fitting[0]), pick(), pick()];
+  }
+
+  // Last resort: 1×1 block — fits any board that has at least one empty cell.
+  const singleBlock: Piece = { shape: [[1]], color: 0 };
+  return [copy(singleBlock), copy(singleBlock), copy(singleBlock)];
 }

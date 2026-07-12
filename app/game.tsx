@@ -11,7 +11,7 @@ import { COLORS, SIZES } from "../src/constants/theme";
 import {
   createGrid, canPlace, placePiece, clearLines, hasAnyValidMove,
 } from "../src/game/grid";
-import { drawWeightedTray, PIECES } from "../src/game/pieces";
+import { drawWeightedTray, drawVerifiedTray, PIECES } from "../src/game/pieces";
 import { calculateScore, countCells } from "../src/game/scoring";
 import { loadClassicBest, saveClassicBest } from "../src/store/storage";
 import { useHaptics } from "../src/hooks/useHaptics";
@@ -514,13 +514,21 @@ export default function GameScreen() {
   }
 
   function handleWatchAd() {
-    showRewarded(() => {
-      const freshTray = drawWeightedTray([], gridRef.current) as Tray;
-      setTray(freshTray);
-      setGameOver(false);
-      setCombo(0);
-      setIsDragging(false);
-    });
+    showRewarded(
+      () => {
+        // Use drawVerifiedTray so the granted pieces are guaranteed playable
+        const freshTray = drawVerifiedTray(gridRef.current);
+        setTray(freshTray);
+        setGameOver(false);
+        setCombo(0);
+        setIsDragging(false);
+      },
+      undefined,
+      () => Alert.alert(
+        "No Ad Available",
+        "We couldn\u2019t find an ad right now. Please try again in a moment."
+      )
+    );
   }
 
   function handleBack() {

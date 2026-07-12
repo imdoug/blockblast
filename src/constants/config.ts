@@ -35,6 +35,7 @@ const PROD_IDS = {
   })!,
 };
 
-export const AD_UNIT_IDS = IS_DEV ? TEST_IDS : PROD_IDS;
+// TODO: revert to `IS_DEV ? TEST_IDS : PROD_IDS` before production release
+export const AD_UNIT_IDS = TEST_IDS;
 
 export const PRIVACY_POLICY_URL = "https://imdoug.github.io/bloxburst-privacy/";

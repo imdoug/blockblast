@@ -11,7 +11,7 @@ import {
   createGrid, createObstacleGrid,
   canPlace, placePiece, clearLines, hasAnyValidMove,
 } from "../../src/game/grid";
-import { drawWeightedTray, PIECES } from "../../src/game/pieces";
+import { drawWeightedTray, drawVerifiedTray, PIECES } from "../../src/game/pieces";
 import { calculateScore, countCells } from "../../src/game/scoring";
 import { getLevel, LevelConfig } from "../../src/game/levels";
 import {
@@ -1120,14 +1120,21 @@ export default function LevelScreen() {
           }}
           onHome={() => router.back()}
           onWatchAd={() => {
-            // Show real rewarded ad — reward granted even if ad unavailable
-            showRewarded(() => {
-              const freshTray = drawWeightedTray([], gridRef.current, obsRef.current) as Tray;
-              setTray(freshTray);
-              setPiecesRemaining(p => p + 3);
-              setCombo(0);
-              setPhase("playing");
-            });
+            showRewarded(
+              () => {
+                // Use drawVerifiedTray so granted pieces are guaranteed playable
+                const freshTray = drawVerifiedTray(gridRef.current, obsRef.current);
+                setTray(freshTray);
+                setPiecesRemaining(p => p + 3);
+                setCombo(0);
+                setPhase("playing");
+              },
+              undefined,
+              () => Alert.alert(
+                "No Ad Available",
+                "We couldn\u2019t find an ad right now. Please try again in a moment."
+              )
+            );
           }}
         />
       )}
