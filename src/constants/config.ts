@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 const IS_DEV = __DEV__;
 
 // ─── RevenueCat ───────────────────────────────────────────────────────────────
-export const REVENUECAT_KEY = Platform.select({
+export const REVENUECAT_API_KEY = Platform.select({
   ios:     "appl_tKAfBKFCeyYEwKcDYEozJbQwKxN", // ← your BloxBurst iOS key
   android: "",
 })!;
@@ -35,7 +35,7 @@ const PROD_IDS = {
   })!,
 };
 
-export const AD_UNIT_IDS = IS_DEV ? TEST_IDS : PROD_IDS;
-// export const AD_UNIT_IDS = TEST_IDS;
+// TODO: revert to `IS_DEV ? TEST_IDS : PROD_IDS` before production release
+export const AD_UNIT_IDS = TEST_IDS;
 
 export const PRIVACY_POLICY_URL = "https://imdoug.github.io/bloxburst-privacy/";

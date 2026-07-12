@@ -3,6 +3,12 @@ import {
   View, Text, StyleSheet, TouchableOpacity,
   Switch, Alert, ScrollView, Linking, Image, ImageSourcePropType,
 } from "react-native";
+
+let StoreReview: any = null;
+try { StoreReview = require("expo-store-review"); } catch {}
+
+let AdsConsent: any = null;
+try { AdsConsent = require("react-native-google-mobile-ads").AdsConsent; } catch {}
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { COLORS } from "../src/constants/theme";
@@ -11,6 +17,7 @@ import {
   loadSoundEnabled, saveSoundEnabled,
   clearAllData,
 } from "../src/store/storage";
+import { setSoundEnabled } from "../src/hooks/useSound";
 import { setHapticsEnabled } from "../src/hooks/useHaptics";
 
 const PhoneIcon = require("../assets/settings-icons/phone.png");
@@ -86,23 +93,34 @@ function DangerRow({ icon, label, sublabel, onPress }: {
 // ─── Settings Screen ──────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
-  const [haptics, setHaptics] = useState(true);
-  const [sound, setSound]     = useState(true);
+  const [haptics, setHaptics]               = useState(true);
+  const [sound, setSound]                   = useState(true);
+  const [showPrivacyOptions, setShowPrivacyOptions] = useState(false);
 
   useEffect(() => {
     async function load() {
       const [h, so] = await Promise.all([loadHapticsEnabled(), loadSoundEnabled()]);
       setHaptics(h); setSound(so);
       setHapticsEnabled(h);
+      setSoundEnabled(so);
+
+      // Only show the privacy options row if UMP requires it (EEA/UK users)
+      if (AdsConsent) {
+        try {
+          const info = await AdsConsent.getConsentInfo();
+          setShowPrivacyOptions(info.privacyOptionsRequirementStatus === "required");
+        } catch {}
+      }
     }
     load();
   }, []);
 
+  function toggleSound(v: boolean) {
+    setSound(v); saveSoundEnabled(v); setSoundEnabled(v);
+  }
+
   function toggleHaptics(v: boolean) {
     setHaptics(v); saveHapticsEnabled(v); setHapticsEnabled(v);
-  }
-  function toggleSound(v: boolean) {
-    setSound(v); saveSoundEnabled(v);
   }
 
   function handleResetProgress() {
@@ -128,8 +146,18 @@ export default function SettingsScreen() {
 
   function handlePrivacyPolicy() { Linking.openURL(PRIVACY_URL); }
 
-  function handleRateApp() {
-    Alert.alert("Not published yet", "Rate us on the App Store once the app is live!", [{ text: "OK" }]);
+  async function handlePrivacySettings() {
+    if (AdsConsent) {
+      try { await AdsConsent.showPrivacyOptionsForm(); } catch {}
+    }
+  }
+
+  async function handleRateApp() {
+    if (StoreReview?.isAvailableAsync && await StoreReview.isAvailableAsync()) {
+      await StoreReview.requestReview();
+    } else {
+      Linking.openURL("itms-apps://itunes.apple.com/app/id6774247627?action=write-review");
+    }
   }
 
   return (
@@ -158,10 +186,9 @@ export default function SettingsScreen() {
           <ToggleRow
             icon={SoundIcon}
             label="Sound effects"
-            sublabel="Coming soon — wire in with the production build"
+            sublabel="Audio on piece placement, clears, and combos"
             value={sound}
             onToggle={toggleSound}
-            disabled
           />
         </View>
 
@@ -183,6 +210,17 @@ export default function SettingsScreen() {
             sublabel="How we handle your data"
             onPress={handlePrivacyPolicy}
           />
+          {showPrivacyOptions && (
+            <>
+              <View style={s.divider} />
+              <LinkRow
+                icon={LockIcon}
+                label="Privacy settings"
+                sublabel="Review or withdraw your ad consent choices"
+                onPress={handlePrivacySettings}
+              />
+            </>
+          )}
           <View style={s.divider} />
           <LinkRow
             icon={StarIcon}

@@ -215,7 +215,7 @@ export async function markObstacleTipSeen(): Promise<void> {
 export async function clearAllData(): Promise<void> {
   try {
     await AsyncStorage.multiRemove(Object.values(KEYS));
-    console.log("[Storage] All data cleared");
+    if (__DEV__) console.log("[Storage] All data cleared");
   } catch {}
 }
 // ─── Rush Best ────────────────────────────────────────────────────────────────

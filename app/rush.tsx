@@ -17,17 +17,8 @@ import { AnimatedScore } from "../src/components/AnimatedScore";
 import { createGrid, canPlace, placePiece, clearLines, hasAnyValidMove } from "../src/game/grid";
 import { randomPiece } from "../src/game/pieces";
 import { Grid, Piece, Tray } from "../src/types";
-import { AD_UNIT_IDS } from "../src/constants/config";
 import { loadRushBest, saveRushBest } from "../src/store/storage";
 import { useSound } from "../src/hooks/useSound";
-
-let BannerAd: any = null;
-let BannerAdSize: any = null;
-try {
-  const admob = require("react-native-google-mobile-ads");
-  BannerAd     = admob.BannerAd;
-  BannerAdSize = admob.BannerAdSize;
-} catch {}
 
 const GRID_SIZE   = 8;
 const LIFT_OFFSET = 60;
@@ -600,17 +591,6 @@ export default function RushScreen() {
         )}
       </View>
 
-      {/* Banner ad — sits flush below tray */}
-      {BannerAd && BannerAdSize && (
-        <View style={styles.bannerContainer}>
-          <BannerAd
-            unitId={AD_UNIT_IDS.banner}
-            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-            requestOptions={{ requestNonPersonalizedAdsOnly: false }}
-          />
-        </View>
-      )}
-
       {phase === "over" && (
         <ResultsScreen score={score} bestCombo={bestCombo} totalClears={totalClears}
           piecesPlaced={totalPieces} reason={overReason} onReplay={resetGame} onHome={() => router.back()} />
@@ -743,8 +723,5 @@ bestValue: {
     minWidth: 72, minHeight: 64,
     borderRadius: 12, borderWidth: 2,
     borderColor: "rgba(255,255,255,0.06)",
-  },
-  bannerContainer: {
-    width: "100%", alignItems: "center", marginTop: 20,
   },
 });

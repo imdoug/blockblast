@@ -50,3 +50,15 @@ export interface LevelResult {
 }
 
 export type GamePhase = "playing" | "won" | "failed" | "stuck";
+
+export interface GameState {
+  grid: Grid;
+  tray: Tray;
+  selectedIndex: number;
+  score: number;
+  piecesRemaining: number;
+  combo: number;
+  phase: GamePhase;
+  level: LevelConfig;
+  obstacles: ObstacleGrid;
+}

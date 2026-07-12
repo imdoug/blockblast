@@ -13,8 +13,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.makewondr.bloxburst",
-      "buildNumber": "1",
-      "deploymentTarget": "26.4",
+      "buildNumber": "2",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -29,27 +28,31 @@
     },
     "scheme": "bloxburst",
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
       "expo-router",
       [
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-4649688048415899~5057012442",
-          "ios": {
-            "deploymentTarget": "16.0"
-          }
+          "iosAppId": "ca-app-pub-4649688048415899~5057012442"
         }
       ],
       [
         "expo-tracking-transparency",
         {
-          "userTrackingPermission": "We show ads to keep BloxBurst free. Your data is never sold."
+          "userTrackingPermission": "This identifier will be used to show you more relevant ads and helps keep BloxBurst free."
         }
       ],
       "expo-asset",
       "expo-font",
-      "expo-splash-screen",
-      "expo-build-properties"
+      "expo-splash-screen"
     ],
     "updates": {
       "enabled": false

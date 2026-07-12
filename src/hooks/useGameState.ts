@@ -1,15 +1,17 @@
 
 import { useState, useCallback } from "react";
 import { Grid, Tray, GameState, GamePhase, LevelConfig } from "../types";
-import { createGrid, canPlace, placePiece, clearLines, hasAnyValidMove } from "../game/grid";
-import { randomPiece } from "../game/pieces";
+import { createGrid, createObstacleGrid, canPlace, placePiece, clearLines, hasAnyValidMove } from "../game/grid";
+import { randomPiece, drawVerifiedTray } from "../game/pieces";
 import { calculateScore, countCells } from "../game/scoring";
  
 function createInitialState(level: LevelConfig): GameState {
   const grid = createGrid();
+  const obstacles = createObstacleGrid(level.obstacles);
   const tray: Tray = [randomPiece(), randomPiece(), randomPiece()];
   return {
     grid,
+    obstacles,
     tray,
     selectedIndex: 0,
     score: 0,
@@ -96,13 +98,28 @@ export function useGameState(level: LevelConfig) {
     setState(createInitialState(state.level));
   }, [state.level]);
  
-  // Grant extra pieces (rewarded ad perk)
+  // Grant extra pieces (rewarded ad perk).
+  //
+  // Fix 1A: replaces the tray with pieces verified against the CURRENT board
+  // so the player always has at least one valid move after watching the ad.
+  //
+  // Fix 1B: runs hasAnyValidMove after granting — if the board is somehow
+  // still fully locked (shouldn't happen after drawVerifiedTray, but defensive)
+  // we stay in 'stuck' so the game never silently dead-ends.
   const addBonusPieces = useCallback((count: number) => {
-    setState(prev => ({
-      ...prev,
-      piecesRemaining: prev.piecesRemaining + count,
-      phase: 'playing',
-    }));
+    setState(prev => {
+      const newTray = drawVerifiedTray(prev.grid, prev.obstacles);
+      const phase: GamePhase = hasAnyValidMove(prev.grid, newTray, prev.obstacles)
+        ? 'playing'
+        : 'stuck';
+      return {
+        ...prev,
+        tray: newTray,
+        selectedIndex: 0,
+        piecesRemaining: prev.piecesRemaining + count,
+        phase,
+      };
+    });
   }, []);
  
   return { state, dropPiece, selectPiece, restart, addBonusPieces };

@@ -11,7 +11,7 @@ import { COLORS, SIZES } from "../src/constants/theme";
 import {
   createGrid, canPlace, placePiece, clearLines, hasAnyValidMove,
 } from "../src/game/grid";
-import { drawWeightedTray, PIECES } from "../src/game/pieces";
+import { drawWeightedTray, drawVerifiedTray, PIECES } from "../src/game/pieces";
 import { calculateScore, countCells } from "../src/game/scoring";
 import { loadClassicBest, saveClassicBest } from "../src/store/storage";
 import { useHaptics } from "../src/hooks/useHaptics";
@@ -258,6 +258,10 @@ const goS = StyleSheet.create({
   },
 });
 
+// ─── Interstitial pacing — show at most every 3 game-overs, 2-min gap ────────
+let gameoversSinceAd = 0;
+let lastGameAd       = 0;
+
 // ─── Classic Game Screen ──────────────────────────────────────────────────────
 
 export default function GameScreen() {
@@ -267,6 +271,19 @@ export default function GameScreen() {
   const soundRef = useRef(sound); soundRef.current = sound;
   const { showInterstitial } = useInterstitialAd();
   const { showRewarded } = useRewardedAd();
+
+  function maybeShowInterstitial(onComplete: () => void) {
+    gameoversSinceAd++;
+    const now = Date.now();
+    const shouldShow = gameoversSinceAd >= 3 && (now - lastGameAd) >= 2 * 60 * 1000;
+    if (shouldShow) {
+      gameoversSinceAd = 0;
+      lastGameAd = now;
+      showInterstitial(onComplete);
+    } else {
+      onComplete();
+    }
+  }
 
   const [grid, setGrid] = useState<Grid>(() => createGrid());
   const [tray, setTray] = useState<Tray>(() => drawWeightedTray([], createGrid()) as Tray);
@@ -441,9 +458,7 @@ export default function GameScreen() {
     setRecentIndices(newRecent);
     setGhost(null); setGhostValid(false);
     if (isOver) {
-      setTimeout(() => {
-        showInterstitial(() => setGameOver(true));
-      }, 600);
+      setTimeout(() => setGameOver(true), 600);
     }
   }, []);
 
@@ -499,13 +514,21 @@ export default function GameScreen() {
   }
 
   function handleWatchAd() {
-    showRewarded(() => {
-      const freshTray = drawWeightedTray([], gridRef.current) as Tray;
-      setTray(freshTray);
-      setGameOver(false);
-      setCombo(0);
-      setIsDragging(false);
-    });
+    showRewarded(
+      () => {
+        // Use drawVerifiedTray so the granted pieces are guaranteed playable
+        const freshTray = drawVerifiedTray(gridRef.current);
+        setTray(freshTray);
+        setGameOver(false);
+        setCombo(0);
+        setIsDragging(false);
+      },
+      undefined,
+      () => Alert.alert(
+        "No Ad Available",
+        "We couldn\u2019t find an ad right now. Please try again in a moment."
+      )
+    );
   }
 
   function handleBack() {
@@ -690,8 +713,8 @@ export default function GameScreen() {
           piecesPlaced={piecesPlaced}
           linesCleared={linesTotal}
           bestCombo={bestCombo}
-          onReplay={restart}
-          onHome={() => router.back()}
+          onReplay={() => maybeShowInterstitial(restart)}
+          onHome={() => maybeShowInterstitial(() => router.back())}
           onWatchAd={handleWatchAd}
         />
       )}
