@@ -11,7 +11,7 @@ export const REVENUECAT_API_KEY = Platform.select({
 // ─── AdMob ────────────────────────────────────────────────────────────────────
 export const ADMOB_APP_ID = Platform.select({
   ios:     "ca-app-pub-4649688048415899~5057012442", // ← your iOS App ID
-  android: "",
+  android: "ca-app-pub-4649688048415899~8470514357", // ← your Android App ID
 })!;
 
 const TEST_IDS = {
@@ -23,19 +23,18 @@ const TEST_IDS = {
 const PROD_IDS = {
   interstitial: Platform.select({
     ios:     "ca-app-pub-4649688048415899/2945854421", // ← bloxburst_interstitial_ios
-    android: "",
+    android: "ca-app-pub-4649688048415899/7826536584", // ← bloxburst_interstitial_android
   })!,
   rewarded: Platform.select({
     ios:     "ca-app-pub-4649688048415899/4562188424", // ← bloxburst_rewarded_ios
-    android: "",
+    android: "ca-app-pub-4649688048415899/7634964897", // ← bloxburst_rewarded_android
   })!,
   banner: Platform.select({
     ios:     "ca-app-pub-4649688048415899/8250151993", // ← bloxburst_banner_ios
-    android: "",
+    android: "ca-app-pub-4649688048415899/1960946321", // ← bloxburst_banner_android
   })!,
 };
 
-// TODO: revert to `IS_DEV ? TEST_IDS : PROD_IDS` before production release
-export const AD_UNIT_IDS = TEST_IDS;
+export const AD_UNIT_IDS = IS_DEV ? TEST_IDS : PROD_IDS;
 
 export const PRIVACY_POLICY_URL = "https://imdoug.github.io/bloxburst-privacy/";
